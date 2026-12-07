@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Какая ИИ профессия твоя</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тёплый, уверенный, игровой
+   IDEA: бесконечная белая доска, шарик прыгает по цифрам из кубиков, как в рилсах
+   PICTURE: 3D сцена на весь экран, кубики и фиолетовый шарик
+   COLOUR and TYPE: белый пол, фиолетовый #6f4dff, розовый #ff2d8e, синий #3b4cff; Oswald + Manrope
+   LAYOUT: сцена сверху, вопрос и карточки снизу, результат выезжает листом */
+:root{color-scheme:light;--bg:#f7f6fa;--ink:#16131f;--mute:#6d6880;--line:#ebe8f3;--vio:#6f4dff;--pink:#ff2d8e;--blue:#3b4cff;--acc:var(--vio)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#scene{position:fixed;inset:0;touch-action:none}
+#scene canvas{display:block;width:100%;height:100%}
+.top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;padding:max(14px,env(safe-area-inset-top)) 18px 0;font-size:12px;font-weight:700;color:var(--mute);pointer-events:none;z-index:3;opacity:0;transition:opacity .6s}
+.bar{flex:1;height:4px;margin:0 12px;background:#e8e5f0;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--vio);border-radius:4px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.panel{position:fixed;left:0;right:0;bottom:0;padding:0 16px max(18px,env(safe-area-inset-bottom));z-index:4;max-width:560px;margin:0 auto;pointer-events:none}
+.panel>*{pointer-events:auto}
+.q{font:700 clamp(24px,6.6vw,32px)/1.08 Oswald,sans-serif;text-transform:uppercase;margin:0 0 6px;opacity:0;transform:translateY(18px);transition:.55s cubic-bezier(.2,.8,.2,1)}
+.qs{color:var(--mute);font-size:14px;margin:0 0 14px;opacity:0;transform:translateY(14px);transition:.55s .08s cubic-bezier(.2,.8,.2,1)}
+.opts{display:grid;gap:9px}
+.opt{display:flex;gap:12px;align-items:center;width:100%;min-height:54px;padding:11px 14px;border:1.5px solid var(--line);border-radius:18px;background:rgba(255,255,255,.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 30px -14px rgba(60,40,140,.35);font:600 15px/1.3 Manrope,sans-serif;color:var(--ink);text-align:left;cursor:pointer;opacity:0;transform:translateY(26px) scale(.97);transition:transform .5s cubic-bezier(.2,.9,.25,1.2),opacity .4s,background .25s,border-color .25s,color .25s}
+.opt b{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f1eeff;color:var(--vio);font:800 13px Manrope}
+.opt:focus-visible{outline:3px solid var(--vio);outline-offset:2px}
+.show .q,.show .qs,.show .opt{opacity:1;transform:none}
+.opt.pick{background:var(--vio);border-color:var(--vio);color:#fff;transform:scale(1.02)}
+.opt.pick b{background:#fff}
+.hide .q,.hide .qs,.hide .opt:not(.pick){opacity:0;transform:translateY(20px)}
+.hide .opt.pick{opacity:0;transform:translateY(-40px) scale(.9);transition-delay:.25s}
+.intro{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:0 20px max(24px,env(safe-area-inset-bottom));max-width:560px;margin:0 auto;opacity:0;transform:translateY(24px);transition:.7s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.intro.on{opacity:1;transform:none;pointer-events:auto}
+.intro h1{font:700 clamp(36px,11vw,52px)/1 Oswald,sans-serif;text-transform:uppercase;margin:0 0 10px}
+.intro h1 span{color:var(--vio)}
+.intro p{margin:0 0 18px;color:var(--mute);font-size:15.5px;max-width:42ch}
+.btn{display:block;width:100%;min-height:56px;border:0;border-radius:18px;background:var(--acc);color:#fff;font:800 16.5px Manrope,sans-serif;cursor:pointer;box-shadow:0 16px 34px -16px var(--acc);transition:transform .2s}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.hint{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 72px);left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;color:var(--mute);background:rgba(255,255,255,.88);padding:6px 12px;border-radius:99px;z-index:3;opacity:0;transition:opacity .6s;pointer-events:none;white-space:nowrap}
+.hint.on{opacity:1}
+.agree{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;font-size:12.5px;line-height:1.4;color:var(--mute);cursor:pointer}
+.agree input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--vio)}
+.lnk{border:0;background:none;padding:0;font:inherit;color:var(--vio);text-decoration:underline;cursor:pointer}
+.btn:disabled{opacity:.45;box-shadow:none}
+.pol{position:fixed;inset:0;z-index:20;background:rgba(22,19,31,.45);display:none;align-items:flex-end}
+.pol.on{display:flex}
+.pol .box{background:#fff;width:100%;max-width:560px;margin:0 auto;max-height:80vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));font-size:14px}
+.pol h4{font:700 20px Oswald,sans-serif;text-transform:uppercase;margin:0 0 10px}
+.cnote{font-size:13px!important;color:#b9b2d6!important}
+.again{display:block;margin:14px auto 0;border:0;background:none;font:600 14px Manrope,sans-serif;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:44px}
+.row2{grid-template-columns:1fr!important}
+.gl{display:block;font-size:13px;color:var(--acc)}
+.tools{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 22px);right:14px;display:flex;gap:8px;z-index:5;opacity:0;pointer-events:none;transition:opacity .6s}
+.tools.on{opacity:1;pointer-events:auto}
+.tools button{min-height:40px;min-width:40px;padding:0 12px;border:1.5px solid var(--line);border-radius:99px;background:rgba(255,255,255,.9);font:700 13px Manrope,sans-serif;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.tools button.on{background:var(--vio);color:#fff;border-color:var(--vio)}
+#sndBtn .x{display:none}#sndBtn.off .x{display:block}#sndBtn.off .w{display:none}
+.vign{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(120% 80% at 50% 30%,transparent 55%,rgba(111,77,255,.07) 100%),linear-gradient(180deg,rgba(255,255,255,.55),transparent 22%)}
+body.ovm .panel{opacity:0;transform:translateY(30px);pointer-events:none}
+.panel{transition:opacity .5s,transform .5s}
+body.ovm .res.on{transform:translateY(calc(100% - 64px))}
+.revealTxt{position:fixed;left:0;right:0;bottom:max(40px,env(safe-area-inset-bottom));text-align:center;z-index:5;font:700 clamp(54px,18vw,96px)/.9 Oswald,sans-serif;color:var(--vio);opacity:0;transform:translateY(30px);transition:1s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.revealTxt small{display:block;font:700 15px Manrope,sans-serif;color:var(--mute);margin-bottom:6px;text-transform:none}
+.revealTxt.on{opacity:1;transform:none;transition-delay:1.6s}
+.opts.compact{gap:7px}.opts.compact .opt{min-height:46px;padding:8px 12px;font-size:14px}.opts.compact .opt b{width:26px;height:26px}
+.btn.next{margin-top:4px;min-height:50px}.btn:disabled{opacity:.45;box-shadow:none}
+.skipq{border:0;background:none;color:var(--mute);font:600 14px Manrope,sans-serif;text-decoration:underline;min-height:40px;cursor:pointer}
+.card{position:fixed;left:0;right:0;bottom:0;z-index:7;max-width:560px;margin:0 auto;padding:22px 20px max(22px,env(safe-area-inset-bottom));background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -20px 60px -30px rgba(60,40,140,.45);transform:translateY(110%);transition:transform .7s cubic-bezier(.2,.85,.2,1)}
+.card.on{transform:none}.card h2{font:700 30px/1.05 Oswald,sans-serif;text-transform:uppercase;margin:0 0 8px}.card p{color:var(--mute);margin:0 0 14px;font-size:15px}
+.cbtns{display:grid;gap:10px}
+.bridge{margin-top:26px;padding:18px;border-radius:22px;background:color-mix(in srgb,var(--acc) 9%,#fff);border:1.5px solid color-mix(in srgb,var(--acc) 25%,#fff)}
+.bridge h3{margin:0 0 6px!important}.bridge .btn{margin-top:12px}
+.ask{margin-top:26px;padding:18px;border-radius:22px;background:var(--bg)}.ask h3{margin:0 0 6px!important}
+.row2b{display:grid;gap:10px;margin-top:10px}.cnote2{font-weight:700;color:var(--acc);margin-top:10px!important}
+.blk{margin-top:8px}.blk+.blk{margin-top:30px;padding-top:20px;border-top:1.5px solid var(--line)}
+.stu[hidden],.stuOn[hidden]{display:none!important}.stu{display:block;margin:12px auto 0;border:0;background:none;font:700 14px Manrope,sans-serif;color:var(--vio);text-decoration:underline;min-height:40px;cursor:pointer}
+.stuOn{margin:12px 0 0!important;text-align:center;font-weight:700;color:var(--vio)!important;font-size:14px!important}
+.stuin{width:100%;min-height:52px;padding:0 14px;border-radius:14px;border:1.5px solid var(--line);font:700 17px Manrope,sans-serif;letter-spacing:.04em;color:var(--ink);margin-bottom:6px}
+.stuin:focus{outline:2px solid var(--vio)}.stuErr{color:#d0245e!important;font-weight:700;min-height:20px;margin:0 0 6px!important}
+.sum{margin-top:8px;display:grid;gap:8px}.sum div{padding:12px 14px;border-radius:14px;background:var(--bg);font-size:14.5px}.sum b{display:block;font-size:12px;color:var(--mute);font-weight:800}
+.load{position:fixed;inset:0;display:grid;place-items:center;font-weight:700;color:var(--mute);z-index:9;background:var(--bg);transition:opacity .6s}
+</style>
+<div class="load" id="load">Загружаю тест…</div>
+<div id="scene"></div><div class="vign"></div><div class="revealTxt" id="revealTxt"><small>Твой путь в</small>ИИ</div>
+<div class="top" id="top"><span id="step">Вопрос 1</span><div class="bar"><i id="fill"></i></div><span id="total">из 15</span></div>
+<div class="tools" id="tools"><button type="button" id="mapBtn">Мой путь</button><button type="button" id="sndBtn" aria-label="Звук"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg></button></div>
+<div class="hint" id="hint">Пальцами можно отдалить и увидеть весь путь</div>
+
+<div class="intro" id="intro">
+  <h1>Какая <span>ИИ профессия</span> твоя?</h1>
+  <p>15 простых вопросов, около 5 минут. Знать что то про ИИ не нужно, отвечай как есть. В конце узнаешь, какое направление подходит именно тебе, даже если у тебя час в день и дети рядом, какие сейчас цены на рынке и с чего начать.</p>
+  <label class="agree"><input type="checkbox" id="agree"><span>Я согласна на обработку моих данных (имя, ник в Телеграм и ответы теста), чтобы получить разбор результата. <button type="button" class="lnk" id="openPol">Подробнее</button></span></label>
+  <button class="btn" id="go" type="button" disabled>Узнать своё направление</button>
+  <button class="stu" id="stuLink" type="button">Я ученица Марьям, войти по коду</button>
+  <p class="stuOn" id="stuOn" hidden>Вход для учениц. В конце тебя ждёт подробный разбор.</p>
+</div>
+
+<div class="panel" id="panel">
+  <h2 class="q" id="q"></h2>
+  <p class="qs" id="qs"></p>
+  <div class="opts" id="opts"></div>
+</div>
+
+<style>
+.res{position:fixed;left:0;right:0;bottom:0;top:30vh;z-index:6;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -20px 60px -30px rgba(60,40,140,.45);transform:translateY(105%);transition:transform .9s cubic-bezier(.2,.85,.2,1);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.res.on{transform:none}
+.res .in{max-width:560px;margin:0 auto;padding:10px 20px calc(30px + env(safe-area-inset-bottom))}
+.grab{width:44px;height:5px;border-radius:5px;background:#e3e0ea;margin:0 auto 18px}
+.eyeb{font-size:13px;font-weight:700;color:var(--mute);margin:0}
+.pname{font:700 clamp(34px,10vw,48px)/1 Oswald,sans-serif;text-transform:uppercase;color:var(--acc);margin:4px 0 10px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:99px;background:color-mix(in srgb,var(--acc) 10%,#fff);color:var(--acc)}
+.res h3{font:700 21px/1.15 Oswald,sans-serif;text-transform:uppercase;margin:30px 0 10px}
+.res p{margin:0 0 10px}
+.why{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.why li{padding:11px 14px;border-radius:14px;background:var(--bg);font-size:14.5px}
+.why li b{color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);font-size:14px;font-weight:600}
+.first{margin-top:12px;padding:16px;border-radius:18px;background:var(--acc);color:#fff}
+.first small{display:block;opacity:.8;font-weight:600;font-size:12.5px}
+.first b{display:block;font-size:16.5px;line-height:1.3;margin:2px 0 6px}
+.first em{font:700 26px Oswald,sans-serif;font-style:normal}
+.money{display:grid;gap:10px}
+.mcard{padding:14px 16px;border-radius:18px;border:1.5px solid var(--line)}
+.mcard .k{font-size:12px;font-weight:800;color:var(--mute);margin-bottom:4px}
+.mcard .v{font-weight:700;font-size:15.5px;line-height:1.35}
+.mcard a{display:inline-block;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--acc);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}
+.mcard.news{background:var(--ink);color:#fff;border-color:var(--ink)}
+.mcard.news .k{color:#b9b4c9}
+.mcard.news a{color:#cbbdff}
+.fine{font-size:12.5px;color:var(--mute)}
+.ladder{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:l}
+.ladder li{counter-increment:l;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;font-size:14.5px}
+.ladder li::before{content:counter(l);display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--acc) calc(var(--o)*1%),#fff);color:#fff;font:700 16px Oswald}
+.plan{list-style:none;margin:0;padding:0}
+.plan li{position:relative;padding:0 0 14px 26px;font-size:14.5px}
+.plan li::before{content:"";position:absolute;left:5px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.plan li::after{content:"";position:absolute;left:9.5px;top:18px;bottom:0;width:1.5px;background:var(--line)}
+.plan li:last-child::after{display:none}
+.plan li b{display:block;font-size:12px;color:var(--mute)}
+.second{padding:16px;border-radius:18px;background:var(--bg)}
+.second b{font:700 20px Oswald,sans-serif;text-transform:uppercase;color:var(--acc2,var(--vio))}
+.skip{display:grid;gap:8px}
+.skip div{padding:12px 14px;border-radius:14px;border:1.5px dashed #ddd8e8;font-size:14px}
+.skip div b{display:block;font-size:14.5px}
+.cta{margin-top:30px;padding:20px;border-radius:24px;background:linear-gradient(160deg,#1b1530,#2a1d63);color:#fff}
+.cta h3{margin:0 0 8px;color:#fff}
+.cta p{color:#d8d3ea;font-size:14.5px}
+.cta .btn{margin-top:12px}
+.cta input{width:100%;min-height:52px;margin-top:10px;padding:0 14px;border-radius:14px;border:0;font:600 16px Manrope,sans-serif;color:var(--ink)}
+.done{display:none;margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.12);font-weight:700}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.row2 .btn{min-height:50px;font-size:14.5px}
+</style>
+<div class="pol" id="pol"><div class="box"><h4>Согласие на обработку данных</h4>
+<p>Проходя тест и отмечая согласие, я разрешаю [ФИО, ИНН Марьям] обрабатывать мои данные. Это имя и ник в Телеграм, ответы теста и результат.</p>
+<p>Цель одна. Прислать мне разбор результата и связаться со мной по нему. Данные не передаются третьим лицам и не используются для рассылок.</p>
+<p>Данные хранятся до отзыва согласия, но не дольше 1 года. Отозвать согласие и попросить удалить данные можно в любой момент, написав [контакт для отзыва].</p>
+<button class="btn" type="button" id="closePol">Понятно</button></div></div>
+<div class="card" id="card"></div><div class="res" id="res"><div class="in" id="resIn"></div></div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="data.js"></script>
+<script src="stages.js"></script>
+<script>
+{
+const API='https://gihmmltajamjstqfcoin.supabase.co/functions/v1/aip-test';
+const $=id=>document.getElementById(id);
+const tg=window.Telegram&&Telegram.WebApp?Telegram.WebApp:null;
+const inTG=!!(tg&&tg.initData);
+try{if(tg){tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#f7f6fa');tg.setBackgroundColor&&tg.setBackgroundColor('#f7f6fa');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}}catch(e){}
+const haptic=t=>{try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred(t)}catch(e){}};
+const post=async body=>{try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',...body})});return await r.json()}catch(e){return null}};
+
+const CYCLE=[0x6f4dff,0xff2d8e,0x3b4cff];
+const MARYAM='marimakieva';
+
+if(!window.THREE||typeof QUESTIONS==='undefined'){$('load').textContent='Не загрузилось. Обнови страницу'}
+else{
+const W=()=>innerWidth,H=()=>innerHeight;
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+$('scene').appendChild(renderer.domElement);
+const scene=new THREE.Scene();const BG=0xf7f6fa;scene.background=new THREE.Color(BG);scene.fog=new THREE.Fog(BG,70,170);
+const cam=new THREE.PerspectiveCamera(50,1,.1,3000);
+let offY=.2,offTo=.2;
+function fit(){cam.aspect=W()/H();cam.setViewOffset(W(),H(),0,H()*offY,W(),H());cam.updateProjectionMatrix()}
+renderer.setSize(W(),H());fit();addEventListener('resize',()=>{renderer.setSize(W(),H());fit()});
+scene.add(new THREE.HemisphereLight(0xffffff,0xd9d2ff,.6));
+const sun=new THREE.DirectionalLight(0xffffff,.7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:120});sun.shadow.bias=-.0005;scene.add(sun,sun.target);
+const gc=document.createElement('canvas');gc.width=gc.height=128;const g=gc.getContext('2d');
+g.fillStyle='#f7f6fa';g.fillRect(0,0,128,128);g.strokeStyle='#e6e3ee';g.lineWidth=2;g.strokeRect(0,0,128,128);
+const gt=new THREE.CanvasTexture(gc);gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(3000,3000);gt.anisotropy=renderer.capabilities.getMaxAnisotropy();gt.encoding=THREE.sRGBEncoding;
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),new THREE.MeshLambertMaterial({map:gt}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const lin=c=>new THREE.Color(c).convertSRGBToLinear();
+const R=1.05,CS=.42,CH=CS*1.7,TALL=8;
+const restY=w=>(w&&w.tallT>0?CH*TALL:CH)+R;
+const ball=new THREE.Mesh(new THREE.SphereGeometry(R,48,32),new THREE.MeshStandardMaterial({color:lin(0x6f4dff),roughness:.18,metalness:.05,emissive:lin(0x2a1580),emissiveIntensity:.35}));
+ball.castShadow=true;scene.add(ball);
+const box=new THREE.BoxGeometry(CS*.9,CH,CS*.9);box.translate(0,CH/2,0);
+const ease=k=>k<0?0:k>1?1:k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+const back=k=>{k=Math.min(Math.max(k,0),1);const c=1.7;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)};
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+// звук без музыки: удар, щелчок, полёт
+let AC=null,muted=false;
+const ac=()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC};
+function noiseBuf(a){const b=a.createBuffer(1,a.sampleRate*1.2,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+let NB=null;
+function sfx(kind,dur){if(muted)return;const a=ac();if(!a)return;const t=a.currentTime,o=a.createGain();o.connect(a.destination);
+ if(kind==='tick'){const s=a.createOscillator();s.frequency.value=880;s.connect(o);o.gain.setValueAtTime(.08,t);o.gain.exponentialRampToValueAtTime(.001,t+.07);s.start(t);s.stop(t+.08)}
+ if(kind==='thump'){const s=a.createOscillator();s.frequency.setValueAtTime(170,t);s.frequency.exponentialRampToValueAtTime(48,t+.22);s.connect(o);o.gain.setValueAtTime(.35,t);o.gain.exponentialRampToValueAtTime(.001,t+.3);s.start(t);s.stop(t+.32);
+  NB=NB||noiseBuf(a);const n=a.createBufferSource(),f=a.createBiquadFilter(),ng=a.createGain();n.buffer=NB;f.type='lowpass';f.frequency.value=900;n.connect(f);f.connect(ng);ng.connect(a.destination);ng.gain.setValueAtTime(.12,t);ng.gain.exponentialRampToValueAtTime(.001,t+.12);n.start(t);n.stop(t+.14)}
+ if(kind==='whoosh'){NB=NB||noiseBuf(a);const n=a.createBufferSource(),f=a.createBiquadFilter();n.buffer=NB;n.loop=true;f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(350,t);f.frequency.exponentialRampToValueAtTime(1800,t+dur*.45);f.frequency.exponentialRampToValueAtTime(420,t+dur);n.connect(f);f.connect(o);o.gain.setValueAtTime(.0001,t);o.gain.exponentialRampToValueAtTime(.09,t+dur*.4);o.gain.exponentialRampToValueAtTime(.0001,t+dur);n.start(t);n.stop(t+dur+.05)}
+ if(kind==='bell'){[660,990].forEach((fq,i)=>{const s=a.createOscillator(),gg=a.createGain();s.frequency.value=fq;s.connect(gg);gg.connect(a.destination);gg.gain.setValueAtTime(.0001,t+i*.12);gg.gain.exponentialRampToValueAtTime(.09,t+i*.12+.02);gg.gain.exponentialRampToValueAtTime(.0001,t+i*.12+1.1);s.start(t+i*.12);s.stop(t+i*.12+1.2)})}
+}
+// голос Марьям: 57 реплик, один плеер, чтобы на телефоне звук не блокировался
+const VB={};let vEl=null,vCur=0,vKeep=false,vNext=null;
+function vurl(n){return 'voice/'+String(n).padStart(2,'0')+'.mp3'}
+async function vload(n){if(VB[n])return VB[n];try{const r=await fetch(vurl(n));if(!r.ok)return null;VB[n]=URL.createObjectURL(await r.blob())}catch(e){return null}return VB[n]}
+function vInit(){if(!vEl){vEl=new Audio();vEl.preload='auto';vEl.onended=()=>{vCur=0;vKeep=false;if(vNext){const x=vNext;vNext=null;say(x.n,x.keep)}}}}
+function say(n,keep){if(muted||!n)return;vInit();
+ if(vCur&&vKeep&&!vEl.paused&&!vEl.ended){vNext={n,keep};return}
+ const go=u=>{if(!u)return;vEl.src=u;vCur=n;vKeep=!!keep;const p=vEl.play();p&&p.catch(()=>{vCur=0})};
+ if(VB[n])go(VB[n]);else vload(n).then(go)}
+function sayAfter(n,keep){if(vCur&&!vEl.paused&&!vEl.ended)vNext={n,keep};else say(n,keep)}
+function preloadVoice(){let i=1;const step=()=>{if(i>57)return;vload(i++).then(step)};step()}
+
+// буквы из кубиков по жирному шрифту
+const FONT='700 200px Oswald, "Arial Narrow", Impact, sans-serif',ROWS=30;
+function cellsFor(text){
+ const c=document.createElement('canvas'),x=c.getContext('2d');x.font=FONT;
+ const gap=18,ws=[...text].map(ch=>x.measureText(ch).width),tw=ws.reduce((a,b)=>a+b,0)+gap*(text.length-1);
+ c.width=Math.ceil(tw)+40;c.height=300;x.font=FONT;x.fillStyle='#000';x.textBaseline='alphabetic';
+ let px=20;[...text].forEach((ch,i)=>{x.fillText(ch,px,240);px+=ws[i]+gap});
+ const d=x.getImageData(0,0,c.width,c.height).data;let y0=1e9,y1=-1,x0=1e9,x1=-1;
+ for(let y=0;y<c.height;y++)for(let xx=0;xx<c.width;xx++)if(d[(y*c.width+xx)*4+3]>100){if(y<y0)y0=y;if(y>y1)y1=y;if(xx<x0)x0=xx;if(xx>x1)x1=xx}
+ const cell=(y1-y0+1)/ROWS,cols=Math.ceil((x1-x0+1)/cell),cells=[];
+ const at=(xx,yy)=>d[(Math.min(c.height-1,yy|0)*c.width+Math.min(c.width-1,xx|0))*4+3]>100;
+ for(let r=0;r<ROWS;r++)for(let q=0;q<cols;q++){let n=0;for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(at(x0+(q+(b+.5)/3)*cell,y0+(r+(a+.5)/3)*cell))n++;if(n>=5)cells.push([q,r])}
+ return {cells,cols,rows:ROWS};
+}
+const worlds=[];
+function build(text,center,color){
+ const {cells,cols,rows}=cellsFor(text);const wid=cols*CS,hei=rows*CS;
+ let cx=0,cz=0;cells.forEach(c=>{cx+=c[0];cz+=c[1]});cx/=cells.length;cz/=cells.length;
+ let best=cells[0],bd=1e9;cells.forEach(c=>{const dd=(c[0]-cx)**2+(c[1]-cz)**2;if(dd<bd){bd=dd;best=c}});
+ const m=new THREE.InstancedMesh(box,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.32,metalness:.04}),cells.length);
+ m.castShadow=m.receiveShadow=true;scene.add(m);
+ const base=lin(color),hi=lin(0xffffff);
+ const items=cells.map((c,i)=>{const it={x:center.x+(c[0]-cols/2+.5)*CS,z:center.z+(c[1]-rows/2+.5)*CS,d:Math.hypot(c[0]-best[0],c[1]-best[1])*CS,j:Math.random()};m.setColorAt(i,base);return it});
+ const w={m,items,base,hi,hit:V(center.x+(best[0]-cols/2+.5)*CS,0,center.z+(best[1]-rows/2+.5)*CS),center:center.clone(),wid,hei,T:0};
+ worlds.push(w);shape(w,-9,99,0);return w;
+}
+const dummy=new THREE.Object3D(),tmpC=new THREE.Color();
+function shape(w,t,ti,now){
+ let tt=t-ti;const live=w===cur||w.ripT>0;
+ if(w.ripT>0)tt=now-w.ripT;
+ w.items.forEach((it,i)=>{
+  const k=w.risen?1:(t-it.d*.028-it.j*.08)/.5;let y=-CH*1.05*(1-back(k));
+  if(tt>0&&(w===cur||w.ripT>0)){const x1=it.d-11*tt,x2=it.d-6.5*(tt-.18);
+   y+=.95*Math.exp(-x1*x1/1.4)*Math.cos(x1*2.1)*Math.exp(-tt*.85);
+   if(tt>.18)y+=.45*Math.exp(-x2*x2/1.1)*Math.cos(x2*2.4)*Math.exp(-tt*1.2);
+   y-=.55*Math.exp(-it.d/1.4)*Math.exp(-tt*4.5)}
+  if(w===cur&&k>=1)y+=.06*Math.sin(now*2.2-it.d*.45);
+  let sy=1;if(w.tallT>0){const gg=Math.min(1,Math.max(0,(now-w.tallT-it.d*.025-it.j*.12)/.8));sy=1+(TALL-1)*back(gg)}
+  dummy.position.set(it.x,y,it.z);dummy.scale.set(1,sy,1);dummy.updateMatrix();w.m.setMatrixAt(i,dummy.matrix);dummy.scale.set(1,1,1);
+  if(live){tmpC.copy(w.base).lerp(w.hi,Math.max(0,Math.min(.55,y*.7)));w.m.setColorAt(i,tmpC)}
+ });
+ w.m.instanceMatrix.needsUpdate=true;if(live&&w.m.instanceColor)w.m.instanceColor.needsUpdate=true;
+}
+// дорожка из кубиков между цифрами
+const trails=[];let tileCount=0;
+const TS=CS*2.1,TH=.2;const tileG=new THREE.BoxGeometry(TS*.92,TH,TS*.92);tileG.translate(0,TH/2,0);
+const TILE=lin(0xd8cfff),TILE_HI=lin(0x6f4dff),TILE_P=lin(0xff2d8e);
+function makeTrail(a,b,on){
+ const tr={a,b,ctrl:a.clone().lerp(b,.5),tiles:[],m:null,on};
+ const off=Math.max(0,Math.ceil(0)),dir=b.clone().sub(a),len=dir.length();dir.normalize();const perp=V(-dir.z,0,dir.x);
+ if(on){const n=Math.floor(len/TS);for(let i=0;i<=n;i++)for(let w=-3;w<=3;w++){const p=a.clone().add(dir.clone().multiplyScalar(i*TS)).add(perp.clone().multiplyScalar(w*TS));tr.tiles.push({u:i/n,p,gi:tileCount+i})}tileCount+=n+1;
+  tr.m=new THREE.InstancedMesh(tileG,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.45}),tr.tiles.length);tr.m.receiveShadow=true;tr.m.castShadow=true;scene.add(tr.m);tr.tiles.forEach((t,i)=>tr.m.setColorAt(i,TILE));trailShape(tr,0)}
+ trails.push(tr);return tr;
+}
+function trailShape(tr,e,now){if(!tr.m)return;const rv=revealT>0&&now>revealT,p=rv?(now-revealT)*revealSpeed:0;
+ tr.tiles.forEach((t,i)=>{const k=Math.min(1,Math.max(0,(e-t.u)*6));let y=-TH*1.1*(1-back(k));
+  if(rv){const x=t.gi-p,bump=Math.exp(-x*x/40);y+=1.1*bump;tmpC.copy(TILE).lerp(t.gi%2?TILE_P:TILE_HI,Math.min(1,bump*1.4+(x<0?.35:0)));tr.m.setColorAt(i,tmpC)}
+  dummy.position.set(t.p.x,y,t.p.z);dummy.updateMatrix();tr.m.setMatrixAt(i,dummy.matrix)});
+ tr.m.instanceMatrix.needsUpdate=true;if(rv&&tr.m.instanceColor)tr.m.instanceColor.needsUpdate=true}
+const bez=(tr,u)=>tr.a.clone().lerp(tr.b,u);
+let revealT=-1,revealDone=null;
+let revealS=0,revealSpeed=100;
+function reveal(done,small,big){
+ ov=1;document.body.classList.add('ovm');offTo=.04;$('mapBtn').classList.add('on');yaw=0;tilt=0;zoom=1;
+ $('revealTxt').innerHTML='<small>'+(small||'')+'</small>'+(big==null?'ИИ':big);$('revealTxt').classList.add('on');revealS=performance.now()/1000;revealT=revealS+1.1;revealSpeed=(tileCount+30)/3.4;
+ worlds.forEach(w=>{w.ripT=0;w._gi=null});
+ setTimeout(()=>{ov=0;document.body.classList.remove('ovm');$('revealTxt').classList.remove('on');$('mapBtn').classList.remove('on');done()},7200);
+}
+function overview3d(now){const o=overview(),look=o.look,D=o.pos.distanceTo(look)*1.08,a=-.42+.84*Math.min(1,(now-revealS)/7);
+ return{pos:look.clone().add(V(Math.sin(a)*D*.74,D*.62,Math.cos(a)*D*.74)),look:look.clone().add(V(0,0,-4))}}
+
+// учительница: ролики с готовой прозрачностью (цвет сверху, маска снизу)
+const TEACH={};
+const tVS='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+const tFS='uniform sampler2D map;uniform float op;varying vec2 vUv;void main(){vec3 c=texture2D(map,vec2(vUv.x,.5+vUv.y*.5)).rgb;float a=texture2D(map,vec2(vUv.x,vUv.y*.5)).r;a=smoothstep(.04,.96,a)*op;if(a<.01)discard;gl_FragColor=vec4(c,a);}';
+const blobTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(40,20,90,.35)');g.addColorStop(1,'rgba(40,20,90,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+async function loadTeacher(name,h){
+ try{const r=await fetch('teacher/'+name+'.mp4');if(!r.ok)return;const url=URL.createObjectURL(await r.blob());
+  const v=document.createElement('video');v.src=url;v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';
+  await new Promise(res=>{v.onloadeddata=res;setTimeout(res,5000)});
+  const tex=new THREE.VideoTexture(v);tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;
+  const asp=(v.videoWidth&&v.videoHeight)?v.videoWidth/(v.videoHeight/2):.7;
+  const mat=new THREE.ShaderMaterial({uniforms:{map:{value:tex},op:{value:0}},vertexShader:tVS,fragmentShader:tFS,transparent:true,depthWrite:false});
+  const g=new THREE.PlaneGeometry(h*asp,h);g.translate(0,h/2,0);const m=new THREE.Mesh(g,mat);m.visible=false;m.renderOrder=5;
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(h*.9,h*.35),new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,opacity:0}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;
+  const grp=new THREE.Group();grp.add(sh);grp.add(m);grp.visible=false;scene.add(grp);
+  TEACH[name]={v,m,mat,sh,grp,op:0,target:0,pending:null,edgeIn:name!=='sit',edgeOut:name==='walk'};if(name==='walk')sh.visible=false;v.onended=()=>{if(name==='walk')TEACH[name].target=0};
+  if(TEACH[name].queued){const q=TEACH[name].queued;showT(name,q)}
+ }catch(e){}
+}
+function showT(name,pos){const t=TEACH[name];if(!t){TEACH[name]={queued:pos};return}
+ if(!t.grp){t.queued=pos;return}
+ t.grp.position.copy(pos);t.grp.visible=true;t.m.visible=true;t.target=1;try{t.v.currentTime=0;const p=t.v.play();p&&p.catch(()=>{})}catch(e){}}
+function hideT(name){const t=TEACH[name];if(t&&t.grp)t.target=0;else if(t)t.queued=null}
+function updTeachers(dt){for(const k in TEACH){const t=TEACH[k];if(!t.grp)continue;t.op+=(t.target-t.op)*(1-Math.exp(-dt*3));
+ let e=1;const d=t.v.duration||0,c=t.v.currentTime||0;if(t.edgeIn)e=Math.min(e,c/.9);if(t.edgeOut&&d)e=Math.min(e,(d-c)/1.4);e=Math.max(0,Math.min(1,e));
+ t.mat.uniforms.op.value=t.op*e;t.sh.material.opacity=t.op*e*.9;
+ if(t.target===0&&t.op<.01&&t.grp.visible){t.grp.visible=false;try{t.v.pause()}catch(e){}}
+ if(t.grp.visible){t.m.rotation.y=Math.atan2(cam.position.x-t.grp.position.x,cam.position.z-t.grp.position.z)}}}
+
+// пылинки в воздухе
+const DUST=(()=>{const n=240,pos=new Float32Array(n*3),c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');const g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);
+ for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*140;pos[i*3+1]=Math.random()*40+1;pos[i*3+2]=(Math.random()-.5)*140}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:.55,map:new THREE.CanvasTexture(c),color:0xb9a6ff,transparent:true,opacity:.55,depthWrite:false,sizeAttenuation:true}));scene.add(pts);return{pts,pos,n}})();
+function updDust(now,dt){const p=DUST.pos;for(let i=0;i<DUST.n;i++){p[i*3+1]+=Math.sin(now*.4+i)*dt*.25;p[i*3]+=Math.cos(now*.3+i*1.7)*dt*.2}DUST.pts.geometry.attributes.position.needsUpdate=true;DUST.pts.position.set(camLook.x,0,camLook.z)}
+
+// след за шариком
+const TR=(()=>{const n=36,m=new THREE.InstancedMesh(new THREE.SphereGeometry(.55,12,8),new THREE.MeshBasicMaterial({color:lin(0xc4b2ff),transparent:true,opacity:.35,depthWrite:false}),n);m.frustumCulled=false;scene.add(m);return{m,n,hist:[]}})();
+function updTrail(){const h=TR.hist;h.unshift(ball.position.clone());if(h.length>TR.n)h.pop();const moving=mode==='fly'||(revealT>0);
+ for(let i=0;i<TR.n;i++){const p=h[Math.min(i,h.length-1)]||ball.position;const s=moving?Math.max(0,(1-i/TR.n))*1.1:0;dummy.position.copy(p);dummy.scale.set(s,s,s);dummy.updateMatrix();TR.m.setMatrixAt(i,dummy.matrix)}dummy.scale.set(1,1,1);TR.m.instanceMatrix.needsUpdate=true}
+
+// жесты
+let zoom=1,yaw=0,tilt=0;const ptr=new Map();let pinch0=0,zoom0=1;const el=renderer.domElement;
+el.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){const p=[...ptr.values()];pinch0=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);zoom0=zoom}});
+el.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(ptr.size===2){const a=[...ptr.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);zoom=Math.min(6,Math.max(.45,zoom0*pinch0/d))}
+ else{yaw=Math.max(-1.2,Math.min(1.2,yaw-dx*.005));tilt=Math.max(-.35,Math.min(.3,tilt+dy*.003))}});
+const up=e=>ptr.delete(e.pointerId);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+el.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.min(6,Math.max(.45,zoom*(1+e.deltaY*.0015)))},{passive:false});
+let lastTap=0;el.addEventListener('pointerup',()=>{const n=performance.now();if(n-lastTap<300){zoom=1;yaw=0;tilt=0;ov=0}lastTap=n});
+
+// камера
+let mode='fall',t0=performance.now()/1000,cur=null,from=null,camFrom=null,lookFrom=null,pending=null,ov=0,ovK=0,lastNow=performance.now()/1000;
+const TI=.95,H0=26,REST=CH+R,camPos=V(0,30,30),camLook=V(0,0,0);let camInit=false;
+function camFinal(w){const v=Math.tan(25*Math.PI/180),h=v*cam.aspect;const D=Math.max(w.wid/(2*h),w.hei/(2*v)*.9)*1.3+6;return{pos:w.center.clone().add(V(0,D*.82,D*.57)),look:w.center.clone()}}
+const camClose=w=>w.hit.clone().add(V(0,8,11));
+function overview(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;worlds.forEach(w=>{x0=Math.min(x0,w.center.x-w.wid/2);x1=Math.max(x1,w.center.x+w.wid/2);z0=Math.min(z0,w.center.z-w.hei/2);z1=Math.max(z1,w.center.z+w.hei/2)});
+ const v=Math.tan(25*Math.PI/180),h=v*cam.aspect,look=V((x0+x1)/2,0,(z0+z1)/2),D=Math.max((x1-x0)/(2*h),(z1-z0)/(2*v)*.85)*1.14+8;return{pos:look.clone().add(V(0,D*.95,D*.32)),look}}
+function startStage(w,onReady){cur=w;mode='fall';t0=performance.now()/1000;pending=onReady;w.landed=0}
+let trail=null;
+function fly(next,on){mode='fly';t0=performance.now()/1000;from=ball.position.clone();camFrom=camPos.clone();lookFrom=camLook.clone();cur.next=next;trail=makeTrail(cur.center.clone(),next.center.clone(),on);trail.from=cur.hit.clone();trail.to=next.hit.clone();sfx('whoosh',1.6)}
+function place(pos,look,dt){
+ if(ovK>.001){const o=revealS&&revealT!==-2&&performance.now()/1000-revealS<7.2?overview3d(performance.now()/1000):overview();pos.lerp(o.pos,ovK);look.lerp(o.look,ovK)}
+ const off=pos.clone().sub(look);off.applyAxisAngle(V(0,1,0),yaw);
+ const r=off.length(),elv=Math.asin(off.y/r)+tilt,az=Math.atan2(off.x,off.z),rr=r*zoom;
+ const tp=V(look.x+rr*Math.cos(elv)*Math.sin(az),look.y+rr*Math.sin(Math.max(.12,elv)),look.z+rr*Math.cos(elv)*Math.cos(az));
+ const a=camInit?1-Math.exp(-dt*7):1;camInit=true;camPos.lerp(tp,a);camLook.lerp(look,a);
+ cam.position.copy(camPos);cam.lookAt(camLook);
+ const dist=camPos.distanceTo(camLook);scene.fog.near=Math.max(40,dist*1.15);scene.fog.far=Math.max(140,dist*3.2);
+ sun.position.copy(camLook).add(ovK>.3?V(34,26,6):V(12,34,16));sun.target.position.copy(camLook);
+ const sc=Math.max(1,dist/40);Object.assign(sun.shadow.camera,{left:-26*sc,right:26*sc,top:26*sc,bottom:-26*sc,far:120*sc});sun.shadow.camera.updateProjectionMatrix();
+}
+function frame(){
+ const now=performance.now()/1000,t=now-t0,dt=Math.min(.05,now-lastNow);lastNow=now;
+ if(Math.abs(offY-offTo)>.001){offY+=(offTo-offY)*.06;fit()}
+ ovK+=(ov-ovK)*(1-Math.exp(-dt*3));
+ if(mode==='fall'&&cur){
+  shape(cur,t,TI,now);const hp=cur.hit;let y,sy=1;
+  const RY=restY(cur);if(t<TI)y=H0-(H0-RY)*Math.pow(t/TI,2);else{const tt=t-TI;y=RY+Math.abs(Math.sin(tt*7))*1.7*Math.exp(-tt*3.2);sy=1-.3*Math.exp(-tt*12)}
+  ball.position.set(hp.x,y,hp.z);ball.scale.set(1/Math.sqrt(sy),sy,1/Math.sqrt(sy));
+  if(t>=TI&&!cur.landed){cur.landed=1;haptic('heavy');sfx('thump')}
+  const close=camClose(cur),fin=camFinal(cur),k=ease((t-.7)/2);
+  const look=ball.position.clone().lerp(hp.clone().add(V(0,1,0)),ease(t/TI)).lerp(fin.look,k),pos=close.clone().lerp(fin.pos,k);
+  place(pos,look,dt);
+  if(t>2.1&&pending){const f=pending;pending=null;f()}
+ }else if(mode==='fly'){
+  const k=Math.min(t/1.6,1),e=ease(k),nx=cur.next;
+  const g=trail.from.clone().lerp(trail.to,e);
+  const yy=e<.5?REST+(H0+12-REST)*Math.sin(Math.PI*e):H0+12-(12)*Math.pow((e-.5)*2,2);
+  ball.position.set(g.x,yy,g.z);ball.scale.set(1,1,1);
+  shape(cur,99,TI,now);trailShape(trail,e,now);
+  const pos=camFrom.clone().lerp(camClose(nx),e);pos.y+=Math.sin(Math.PI*e)*16;
+  const look=lookFrom.clone().lerp(ball.position,ease(Math.min(k*2.2,1)));place(pos,look,dt);
+  if(k>=1){trailShape(trail,1.2,now);cur.risen=true;const r=nx.ready;nx.ready=null;startStage(nx,r)}
+ }
+ if(revealT>0&&now>revealT){const p=(now-revealT)*revealSpeed;
+  trails.forEach(tr=>{if(tr.m)trailShape(tr,2,now)});
+  worlds.forEach((w,i)=>{if(w.ripT===0){const gi=w._gi!=null?w._gi:(w._gi=i/(worlds.length-1)*(tileCount+30));if(p>=gi){w.ripT=now;w.tallT=w.tallT>0?w.tallT:now;w.risen=true;if(i%3===0)sfx('tick')}}if(w.ripT>0&&w!==cur)shape(w,99,TI,now)});
+  const n=worlds.length-1,f=Math.min(n,p/(tileCount+30)*n),i0=Math.floor(f),i1=Math.min(n,i0+1),fr=f-i0;
+  if(f<n){const pa=worlds[i0].hit,pb=worlds[i1].hit;ball.position.set(pa.x+(pb.x-pa.x)*fr,CH*TALL+R+3.2*Math.sin(Math.PI*fr),pa.z+(pb.z-pa.z)*fr);ball.scale.set(1,1,1)}
+  if(now-revealT>5.8){revealT=-1;worlds.forEach(w=>{w.ripT=-1})}}
+ updTeachers(dt);updDust(now,dt);updTrail();
+ renderer.render(scene,cam);requestAnimationFrame(frame);
+}
+function nearestGi(w){let best=0,bd=1e9;trails.forEach(tr=>tr.tiles.forEach(t=>{const d=t.p.distanceTo(w.center);if(d<bd){bd=d;best=t.gi}}));return bd<40?best:(w===worlds[worlds.length-1]?tileCount+20:0)}
+
+// кнопки сверху
+$('mapBtn').onclick=()=>{ov=ov?0:1;zoom=1;yaw=0;tilt=0;$('mapBtn').classList.toggle('on',!!ov);document.body.classList.toggle('ovm',!!ov);
+ const resOn=$('res').classList.contains('on');offTo=ov?.04:(resOn?.36:.2);haptic('light')};
+$('sndBtn').onclick=()=>{muted=!muted;$('sndBtn').classList.toggle('off',muted);if(muted&&vEl)vEl.pause();else ac()};
+
+// карта: путь рисует ИИ, потом дорога вниз, потом круг
+const panel=$('panel'),opts=$('opts'),N=QUESTIONS.length,answers=[];let center=null;
+const G=30,NODES=[[0,0],[0,G],[0,2*G],[23,G],[46,0],[46,G],[46,2*G],[96,0],[96,G],[96,2*G],[119,G],[142,0],[142,G],[142,2*G],[71,2*G+34]].map(([u,v])=>V(u-71,0,v));
+const START=V(0,0,-46),FINAL=V(0,0,2*G+84);
+const S2N=[...Array(10)].map((_,k)=>V(34*Math.sin(k*1.15+.4),0,200+k*25)),PLAN=V(0,0,200+9*25+56);
+const RC=V(0,0,PLAN.z+152),RR=70,S3N=[...Array(10)].map((_,k)=>{const a=-Math.PI/2+k*Math.PI*2/10;return V(RC.x+RR*Math.cos(a),0,RC.z+RR*Math.sin(a))});
+const STROKE=i=>i<13&&i!==6;
+const nodeAt=i=>NODES[i].clone();
+
+// движок этапа
+let S=null;
+function opt(text,j){return '<button class="opt" type="button" style="transition-delay:'+(.15+j*.06)+'s"><b>'+'АБВГДЕЖ'[j]+'</b><span></span></button>'}
+function showQ(i){
+ const d=S.qs[i];$('q').textContent=d.q;$('qs').textContent=d.s||'';
+ $('step').textContent=S.label+'Вопрос '+(i+1);$('total').textContent='из '+S.qs.length;$('fill').style.width=((i+1)/S.qs.length*100)+'%';
+ const texts=d.o.map(o=>Array.isArray(o)?o[0]:o);
+ opts.className='opts'+(texts.length>5?' compact':'');
+ opts.innerHTML=texts.map(opt).join('')+(d.multi?'<button class="btn next" id="qNext" type="button" disabled>Дальше</button>':'')+(d.skip?'<button class="skipq" id="qSkip" type="button">Пропустить</button>':'');
+ const sel=[];
+ [...opts.querySelectorAll('.opt')].forEach((b,j)=>{b.querySelector('span').textContent=texts[j];b.onclick=()=>{
+  if(d.multi){const k=sel.indexOf(j);if(k>=0){sel.splice(k,1);b.classList.remove('pick')}else if(sel.length<d.multi){sel.push(j);b.classList.add('pick')}$('qNext').disabled=!sel.length;haptic('light');return}
+  answer(i,j,b)}});
+ if(d.multi)$('qNext').onclick=()=>answer(i,sel.slice(),null);
+ if(d.skip)$('qSkip').onclick=()=>answer(i,-1,null);
+ panel.classList.remove('show','hide');requestAnimationFrame(()=>requestAnimationFrame(()=>panel.classList.add('show')));
+ S.onQ&&S.onQ(i);say(S.vq(i));
+}
+function answer(i,j,b){
+ if(panel.dataset.busy)return;panel.dataset.busy=1;S.ans[i]=j;haptic('light');sfx('tick');ov=0;$('mapBtn').classList.remove('on');
+ if(b)b.classList.add('pick');document.body.classList.remove('ovm');offTo=.2;[...opts.children].forEach(o=>o.style.transitionDelay='0s');
+ setTimeout(()=>{panel.classList.remove('show');panel.classList.add('hide')},350);
+ setTimeout(()=>{
+  if(i+1>=S.qs.length){S.finish();return}
+  const nx=build(String(i+2),S.node(i+1),S.color(i+1));
+  nx.ready=()=>{delete panel.dataset.busy;showQ(i+1)};fly(nx,S.stroke(i));
+ },800);
+}
+function startQuestions(def){S=def;$('top').style.opacity=1;$('tools').classList.add('on');
+ const nx=build('1',S.node(0),S.color(0));nx.ready=()=>{delete panel.dataset.busy;showQ(0)};setTimeout(()=>fly(nx,S.firstStroke),300)}
+
+// карточка между этапами
+function card(html,btns){const c=$('card');c.innerHTML=html+'<div class="cbtns">'+btns.map((b,k)=>'<button class="btn'+(b.ghost?' ghost':'')+'" data-k="'+k+'" type="button"'+(b.disabled?' disabled':'')+'>'+esc(b.label)+'</button>').join('')+'</div>';
+ c.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>{haptic('medium');btns[+el.dataset.k].cb(el)});c.classList.add('on');return c}
+const closeCard=()=>$('card').classList.remove('on');
+function closeSheet(){$('res').classList.remove('on');offTo=.2;document.body.classList.remove('ovm');ov=0}
+
+// озвучка по мере прокрутки результата
+let vObs=null;
+function watchSay(){if(vObs)vObs.disconnect();vObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const n=+e.target.dataset.say;vObs.unobserve(e.target);sayAfter(n,true)}}),{root:$('res'),threshold:.6});
+ document.querySelectorAll('#resIn [data-say]').forEach(el=>vObs.observe(el))}
+function openSheet(h){$('resIn').innerHTML=h;$('res').scrollTop=0;offTo=.36;$('res').classList.add('on');haptic('heavy');
+ document.querySelectorAll('#resIn [data-ext]').forEach(a=>a.onclick=e=>{if(inTG&&tg.openLink){e.preventDefault();tg.openLink(a.href)}});
+ document.querySelectorAll('#resIn .mentor').forEach(btn=>btn.onclick=e=>{haptic('medium');if(!sentMentor){sentMentor=true;sendP.then(()=>post({action:'mentor',id:resultId,top_name:PROF[R1.top].name}))}
+  if(btn.dataset.final)say(56,true),sayAfter(57,true);if(inTG&&tg.openTelegramLink){e.preventDefault();tg.openTelegramLink(btn.href)}});
+ const sh=$('share');if(sh)sh.onclick=()=>{const t='Я прошла тест «Какая ИИ профессия твоя», моё направление '+PROF[R1.top].name+'. Пройди и ты';try{if(inTG&&tg.openTelegramLink){tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(location.href)+'&text='+encodeURIComponent(t));return}navigator.clipboard.writeText(t+' '+location.href).then(()=>sh.textContent='Скопировано',()=>{})}catch(e){}};
+ const ag=$('again');if(ag)ag.onclick=()=>location.reload();
+ setTimeout(watchSay,900)}
+
+// результат этапа 1
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const link=l=>'<a href="'+esc(l.url)+'" target="_blank" rel="noopener" data-ext>'+esc(l.src)+'</a>';
+const TIME_NOTE=['У тебя около часа в день. Этого хватит, если делать понемногу каждый день. На каждый шаг закладывай неделю.','2 или 3 часа в день, это хороший темп. Шаги можно пройти быстрее, чем за месяц.','У тебя много времени. План можно пройти за 2 или 3 недели.'];
+const READY_NOTE=['Начнём с плана на твою первую неделю.','Можно написать сейчас, а начать через месяц. Я подскажу, что сделать до старта.','Можно просто задать вопрос, решать сразу ничего не нужно.'];
+const GROW_LBL=['Сначала','Потом','Через год или два'];
+let resultId=null,sendP=Promise.resolve(null),sentMentor=false,R1=null;
+function ctaBlock(p,ready,full,last){
+ if(STUDENT){const msg='Ас-саляму алейкум, Марьям! Я твоя ученица, прошла тест. Моё направление «'+p.name+'».';
+  return '<div class="cta"><h3>Ты моя ученица</h3><p>На первом этапе обучения мы вместе разберём твою нишу и составим твой личный план. Пройди все три этапа теста, так у меня будет твой подробный разбор.</p><a class="btn mentor" href="'+esc('https://t.me/'+MARYAM+'?text='+encodeURIComponent(msg))+'" target="_blank" rel="noopener" style="--acc:#fff;color:#1b1530;display:grid;place-items:center;text-decoration:none">Отправить результат Марьям</a></div>'}
+ const msg='Ас-саляму алейкум, Марьям! Я прошла тест, моё направление «'+p.name+'». Хочу разобрать результат.';
+ const url='https://t.me/'+MARYAM+'?text='+encodeURIComponent(msg);
+ return '<div class="cta"><h3>Хочешь пройти этот путь вместе со мной?</h3>'+
+  (full?'<p>Я Марьям, 13 лет в маркетинге. Сама делаю для бизнеса тесты, ботов и рекламу с помощью ИИ и веду учениц в этих направлениях.</p>':'')+
+  '<p>Напиши мне, посмотрим твой результат и первый шаг, отвечу на вопросы. Первые 15 минут бесплатно и ни к чему не обязывают. Если захочешь учиться со мной, цену скажу сразу, уговаривать не буду.</p>'+
+  (ready!=null?'<p class="cnote">'+esc(READY_NOTE[ready]||'')+'</p>':'')+
+  '<a class="btn mentor"'+(last?' data-final="1"':'')+' href="'+esc(url)+'" target="_blank" rel="noopener" style="--acc:#fff;color:#1b1530;display:grid;place-items:center;text-decoration:none">Написать Марьям</a>'+
+  '<p class="cnote" style="margin-top:10px">Откроется чат со мной, сообщение уже будет готово. Останется нажать «Отправить».</p><p class="cnote" style="margin-top:12px">Ученицы Марьям проходят этот тест по коду и на первом этапе обучения получают подробный разбор и личный план.</p></div>';
+}
+function bridge(title,text,btn,voice){return '<div class="bridge" data-say="'+voice+'"><h3>'+esc(title)+'</h3><p>'+esc(text)+(STUDENT?' Для учениц важно пройти все три этапа.':'')+'</p><button class="btn" id="nextStage" type="button">'+esc(btn)+'</button></div>'}
+function showResult(r){
+ R1=r;const p=PROF[r.top],gr=GROUPS[p.g],m=MONEY[r.top];
+ const tI=QI('time'),rI=QI('ready'),sI=QI('start');
+ document.documentElement.style.setProperty('--acc',gr.css);
+ let why=answers.map((a,i)=>({i,a,v:QUESTIONS[i].o[a][1][r.top]||0})).filter(x=>![0,1,5,N-1].includes(x.i));
+ let w2=why.filter(x=>x.v>=2);if(w2.length<2)w2=why.filter(x=>x.v>=1);why=w2.sort((a,b)=>b.v-a.v).slice(0,3);
+ const sec=r.second?PROF[r.second]:null,ready=answers[rI],courses=answers[sI]===1;
+ let h='<div class="grab"></div><p class="eyeb">Твоё направление</p><div class="pname">'+esc(p.name)+'</div>';
+ h+='<span class="pill">Группа «'+esc(gr.name)+'»</span>';
+ if(why.length)h+='<h3>Почему именно это</h3><ul class="why">'+why.map(x=>'<li>Ты выбрала <b>«'+esc(QUESTIONS[x.i].o[x.a][0])+'»</b></li>').join('')+'</ul>';
+ h+='<h3>Что ты будешь делать</h3><p>'+esc(p.does)+'</p>';
+ h+='<h3>Что у тебя будут заказывать</h3><div class="chips">'+p.orders.map(o=>'<span>'+esc(o)+'</span>').join('')+'</div>';
+ h+='<div class="first"><small>С какой услуги можно начать</small><b>'+esc(p.first)+'</b><em>'+esc(p.price)+'</em><small style="margin-top:6px">Это цена на рынке. Первые 2 или 3 работы часто делают дешевле или за отзыв, чтобы собрать примеры.</small></div>';
+ h+='<h3>План на первый месяц</h3><p class="fine">'+esc(TIME_NOTE[answers[tI]]||'')+'</p><ol class="plan">'+p.plan.map((s,i)=>'<li><b>Неделя '+(i+1)+'</b>'+esc(s)+'</li>').join('')+'</ol>';
+ h+='<p class="fine">Цель первого месяца одна работа в портфолио и один отзыв. Деньги обычно приходят на 2 или 3 месяц, если каждый день писать заказчикам.</p>';
+ h+=bridge('Твой план на 90 дней','Хочешь понять, с кого начать и что делать первые 90 дней? Ещё 10 вопросов, около 4 минут.','Собрать мой план на 90 дней',21);
+ h+='<h3>Сколько платят</h3><div class="money">'+m.ru.map((l,i)=>'<div class="mcard"><div class="k">'+(i?'Ещё ориентир':'В России')+'</div><div class="v">'+esc(l.v)+'</div>'+link(l)+'</div>').join('');
+ h+='<div class="mcard"><div class="k">В мире</div><div class="v">'+esc(m.intl.v)+'</div>'+link(m.intl)+'</div>';
+ h+='<div class="mcard news"><div class="k">Новость</div><div class="v">'+esc(m.news.v)+'</div>'+link(m.news)+'</div></div>';
+ h+='<p class="fine" style="margin-top:10px">Это тест для ориентира, а не гарантия дохода. Цифры из открытых источников и показывают рынок, а не твой будущий заработок. Зарплаты hh.ru чаще по Москве, в регионах и на удалённой работе обычно ниже. Результат зависит от твоего времени, усилий и спроса.</p>';
+ if(sec)h+='<h3>Можно совместить</h3><div class="second" style="--acc2:'+GROUPS[sec.g].css+'"><b>'+esc(sec.name)+'</b><p style="margin:6px 0 0;font-size:14.5px">'+esc(sec.does)+'</p><p class="fine" style="margin:8px 0 0">Бери его вторым, когда в главном направлении будет первый заказ. Сначала одно, потом другое.</p></div>';
+ if(r.skip.length)h+='<h3>Что тебе пока не брать</h3><p class="fine">Чтобы не распыляться. Это только на первые месяцы, потом можно вернуться.</p><div class="skip">'+r.skip.map(k=>'<div><b>'+esc(PROF[k].name)+'</b>'+esc(PROF[k].not)+'</div>').join('')+'</div>';
+ h+='<h3>Куда расти</h3><ol class="ladder">'+p.grow.map((s,i)=>{const t=s.split('. ');return '<li style="--o:'+[45,72,100][i]+'"><span><b class="gl">'+GROW_LBL[i]+', AI '+esc(t[0].toLowerCase())+'</b>'+esc(t.slice(1).join('. '))+'</span></li>'}).join('')+'</ol>';
+ h+='<h3>Что важно знать</h3><p>ИИ не сделает работу за тебя. Он ускоряет того, кто разбирается. Первые месяцы уходят на учёбу и примеры работ, и это нормально.</p><div class="money">'+GENERAL.map(l=>'<div class="mcard"><div class="v">'+esc(l.v)+'</div>'+link(l)+'</div>').join('')+'</div>';
+ if(courses)h+='<div class="second" style="margin-top:22px"><b style="color:var(--acc)">Если ты уже покупала курсы и не заработала</b><p style="margin:6px 0 0;font-size:14.5px">Это не твоя вина. Курсы учат делать, но часто не учат находить первого клиента, и дальше ты остаёшься одна. В моём обучении нет кураторов, я сама отвечаю на вопросы и смотрю твою работу, а первый проект для клиента мы делаем вместе.</p></div>';
+ h+=ctaBlock(p,ready,true,false);
+ h+='<div class="row2"><button class="btn ghost" id="share" type="button">Поделиться результатом</button></div><button class="again" id="again" type="button">Пройти заново</button>';
+ sendP=post({action:'result',student:STUDENT,top:r.top,second:r.second,top_name:p.name,second_name:sec?sec.name:'',scores:r.s,answers,time_answer:QUESTIONS[tI].o[answers[tI]][0],ready_answer:QUESTIONS[rI].o[answers[rI]][0]}).then(x=>{resultId=x&&x.id;return resultId});
+ openSheet(h);$('nextStage').onclick=()=>{haptic('medium');stage2()};
+ sayAfter(18+['make','promo','think'].indexOf(p.g),true);
+}
+
+// этап 2
+const A2=[];
+function stage2(){closeSheet();hideT('point');
+ card('<h2>Твой путь</h2><p>Твои ответы вижу только я, Марьям. Я напишу тебе, только если ты сама разрешишь в конце. Если какой то вопрос не хочется, его можно пропустить.</p>',[{label:'Начать',cb:()=>{closeCard();
+  showT('walk',S2N[0].clone().add(V(10,0,-15)));
+  startQuestions({label:'Этап 2 · ',qs:S2Q,ans:A2,node:i=>S2N[i].clone(),color:()=>0xff2d8e,stroke:()=>true,firstStroke:true,vq:i=>23+i,
+   onQ:i=>{if(i===3)hideT('walk')},
+   finish:()=>{const nx=build('ПЛАН',PLAN.clone(),0xff2d8e);nx.ready=()=>{delete panel.dataset.busy;showResult2()};$('top').style.opacity=0;fly(nx,true)}})}}]);
+ say(22,true);
+}
+function showResult2(){
+ const p=PROF[R1.top],tI=QI('time');let nk=NICHE[A2[0]];
+ if(nk==='unknown')nk=p.g==='promo'?'shops':'experts';
+ if(nk==='local'&&(R1.top==='local'||R1.top==='geo'))nk='experts';
+ const multi=Array.isArray(A2[2])?A2[2]:[];R2={nk};
+ let h='<div class="grab"></div><p class="eyeb">Твой путь на 90 дней</p><div class="pname" style="font-size:clamp(28px,8vw,40px)">'+esc(p.name)+'</div>';
+ h+='<p style="margin-top:8px">Через 3 месяца ты хочешь '+esc(S2T.victory[A2[9]]||'свой результат')+'. Ниже я расписала, как к этому прийти.</p>';
+ h+='<h3>Твоё дело</h3><p>Ты будешь заниматься направлением «'+esc(p.name)+'» для '+esc(NICHE_FOR[nk])+'.</p>';
+ h+='<h3>Твои первые 3 клиента</h3><ul class="why">'+CLIENTS[nk].map(c=>'<li><b>'+esc(c)+'</b><br>Что предложить. '+esc(p.first.charAt(0).toLowerCase()+p.first.slice(1))+'</li>').join('')+'</ul>';
+ const st=S2T.start[A2[1]]||'';const sr=(A2[1]===2&&A2[7]===2)?S2T.searchNoOne:(S2T.search[A2[7]]||'');
+ h+='<h3>С кого начать</h3><p>'+esc(st.replace('{first}',p.first.toLowerCase()))+'</p>'+(sr?'<p>'+esc(sr)+'</p>':'');
+ if(multi.length)h+='<h3>Твоя сильная сторона</h3>'+multi.map(k=>'<p>'+esc(S2T.strength[k])+'</p>').join('');
+ const lap=A2[3]===0&&LAPTOP.includes(R1.top)?S2T.laptop:A2[3]===1?S2T.laptopSome:S2T.laptopOk;
+ h+='<h3>Техника и время</h3><p>'+esc(lap)+'</p><p>'+esc(S2T.time[A2[5]]||'')+'</p>';
+ if(A2[6]>=0&&S2T.family[A2[6]])h+='<h3>Дома</h3><p>'+esc(S2T.family[A2[6]])+'</p>';
+ h+='<h3>Про деньги</h3><p>'+esc(S2T.money)+'</p>'+(A2[4]===3?'<p>'+esc(S2T.money100)+'</p>':'');
+ if(S2T.study[A2[8]])h+='<h3>Учёба на старте</h3><p>'+esc(S2T.study[A2[8]])+'</p>';
+ h+='<h3>План на 90 дней</h3><ol class="plan"><li><b>Месяц 1</b>Учишься и делаешь 2 или 3 работы для примера.</li><li><b>Месяц 2</b>Цель найти первых платных клиентов. Каждый день пишешь лично '+esc(S2T.perDay[answers[tI]]||'от 3 до 5')+' людям.</li><li><b>Месяц 3</b>Собираешь отзывы, поднимаешь цену, ищешь постоянных клиентов.</li></ol>';
+ h+='<h3>Что учить первым</h3><ol class="ladder">'+LEARN[R1.top].map((s,i)=>'<li style="--o:'+[45,72,100][i]+'"><span>'+esc(s)+'</span></li>').join('')+'</ol>';
+ h+='<div class="ask" data-say="34"><h3>Можно я напишу тебе сама?</h3><p>Если пока не хочешь, я пойму, результат останется с тобой.</p><div class="row2b"><button class="btn" id="allowYes" type="button">Да, буду рада</button><button class="btn ghost" id="allowNo" type="button">Пока нет, мне хватит результата</button></div><p class="cnote2" id="allowDone"></p></div>';
+ h+=bridge('Что тебе мешает','Ты знаешь, куда идёшь. Теперь найдём, что может остановить тебя по дороге. Часто мешают не знания, а одна внутренняя причина. 10 вопросов, около 5 минут.','Найти, что меня тормозит',0);
+ openSheet(h);
+ const pay={niche:NICHE_FOR[nk]||nk,circle:S2Q[1].o[A2[1]],goal:S2Q[4].o[A2[4]],study:S2Q[8].o[A2[8]],family:A2[6]>=0?S2Q[6].o[A2[6]]:'',victory:S2Q[9].o[A2[9]]};
+ sendP.then(()=>post({action:'stage2',id:resultId,stage2:pay}));
+ const al=v=>{$('allowDone').textContent=v?'Спасибо, я напишу тебе 🤍':'Хорошо, результат останется с тобой.';$('allowYes').disabled=$('allowNo').disabled=true;sendP.then(()=>post({action:'allow',id:resultId,allow:v}))};
+ $('allowYes').onclick=()=>al(true);$('allowNo').onclick=()=>al(false);
+ $('nextStage').onclick=()=>{haptic('medium');stage3()};
+ say(33,true);
+}
+
+// этап 3
+const A3=[];let consent3=false;
+function stage3(){closeSheet();
+ const c=card('<h2>Что тебе мешает</h2><p>Этот этап про силы, дом и сомнения. Отвечай как есть, правильных ответов здесь нет. Результат ты получишь сразу и целиком. Мне придёт только твой главный тормоз, без всех ответов.</p><label class="agree" style="color:var(--mute)"><input type="checkbox" id="agree3"><span>Согласна передать результат этапа Марьям</span></label>',
+  [{label:'Начать',disabled:true,cb:()=>{consent3=true;go3()}},{label:'Пройти без отправки',ghost:true,cb:()=>{consent3=false;go3()}}]);
+ $('agree3').onchange=e=>{c.querySelector('[data-k="0"]').disabled=!e.target.checked};
+ say(35,true);
+}
+function go3(){closeCard();showT('sit',S3N[0].clone().add(V(11,0,-14)));
+ startQuestions({label:'Этап 3 · ',qs:S3Q,ans:A3,node:i=>S3N[i].clone(),color:()=>0x3b4cff,stroke:i=>true,firstStroke:true,vq:i=>36+i,onQ:i=>{if(i===3)hideT('sit')},
+  finish:()=>{{const tr=makeTrail(S3N[9].clone(),S3N[0].clone(),true);trailShape(tr,2,0)}
+   const nx=build('ВПЕРЁД',RC.clone(),0x6f4dff);nx.ready=()=>{delete panel.dataset.busy;hideT('sit');showT('point',RC.clone().add(V(34,0,-22)));say(54,true);
+    reveal(()=>showResult3(),'Ты прошла весь путь','')};$('top').style.opacity=0;fly(nx,false)}})}
+function showResult3(){
+ const r=score3(A3,A2[6]===2),b=BTXT[r.main];
+ const topics=S3Q.map((q,i)=>({i,t:q.t,v:(A3[i]>=0&&A3[i]!=null)?(S3Q[i].o[A3[i]][1][r.main]||0):0})).filter(x=>x.v>0).map(x=>x.t);
+ document.documentElement.style.setProperty('--acc','#3b4cff');
+ let h='<div class="grab"></div><p class="fine" style="margin:0 0 12px">Это не диагноз и не оценка тебя. Это подсказка, на что сейчас обратить внимание. Если тебе тяжело уже несколько недель и не помогает даже отдых, это не слабость и не лень. Позаботься о себе и сходи к психологу или врачу, просить помощи нормально.</p>';
+ if(r.strong)h+='<p class="eyeb" style="color:var(--acc)">У тебя крепкая опора</p><p>То, что ниже, просто зона внимания, а не проблема.</p>';
+ const blk=(k,main)=>{const t=BTXT[k];return '<div class="blk'+(main?' main':'')+'"><p class="eyeb">'+(main?(r.strong?'Зона внимания':'Твой главный тормоз'):'Ещё обрати внимание')+'</p><div class="pname" style="font-size:clamp(26px,7.5vw,38px)">'+esc(t.name)+'</div>'+
+  (main&&topics.length?'<p class="fine">Это видно по твоим ответам про '+esc(topics.slice(0,3).join(', '))+'.</p>':'')+
+  '<h3>Откуда это берётся</h3><p>'+esc(t.from)+'</p><h3>3 шага на эту неделю</h3><ol class="plan">'+t.steps.map((s,i)=>'<li><b>Шаг '+(i+1)+'</b>'+esc(s)+'</li>').join('')+'</ol></div>'};
+ h+=blk(r.main,true);if(r.second)h+=blk(r.second,false);if(r.extra)h+=blk(r.extra,false);
+ if(STUDENT){const p1=PROF[R1.top],nk=R2?R2.nk:'experts',msg='Ас-саляму алейкум, Марьям! Я прошла весь тест. Направление «'+p1.name+'». Для '+(NICHE_FOR[nk]||'')+'. Через 3 месяца хочу получить '+(S2T.victory[A2[9]]||'')+'. Мой главный тормоз '+(t=>t.charAt(0).toLowerCase()+t.slice(1))(BTXT[r.main].name.replace(/[«»]/g,''))+'.';
+  h+='<div class="bridge"><h3>Твой подробный разбор</h3><div class="sum"><div><b>Направление</b>'+esc(p1.name)+(R1.second?', вторым '+esc(PROF[R1.second].name):'')+'</div><div><b>Ниша</b>Для '+esc(NICHE_FOR[nk]||'')+'</div><div><b>Первые клиенты</b>'+esc(CLIENTS[nk].join('; '))+'</div><div><b>С какой услуги начать</b>'+esc(p1.first)+'</div><div><b>Через 3 месяца хочешь получить</b>'+esc(S2T.victory[A2[9]]||'')+'</div><div><b>Главный тормоз и первый шаг</b>'+esc(BTXT[r.main].name)+'. '+esc(BTXT[r.main].steps[0])+'</div></div>'+
+   '<p style="margin-top:12px">На первом этапе обучения мы вместе разберём твою нишу и составим твой личный план. Нажми кнопку, и этот разбор придёт мне.</p><a class="btn mentor" data-final="1" href="'+esc('https://t.me/'+MARYAM+'?text='+encodeURIComponent(msg))+'" target="_blank" rel="noopener" style="display:grid;place-items:center;text-decoration:none">Отправить разбор Марьям</a></div>';
+  h+='<div class="row2"><button class="btn ghost" id="share" type="button">Поделиться результатом</button></div><button class="again" id="again" type="button">Пройти заново</button>';
+  openSheet(h);if(consent3)sendP.then(()=>post({action:'stage3',id:resultId,main:BTXT[r.main].name,second:r.second?BTXT[r.second].name:''}));
+  if(r.strong)sayAfter(53,true);sayAfter(46+BLK.indexOf(r.main),true);return}
+ h+='<div data-say="55"><h3>Это всё, результат твой</h3><p>Если захочешь обсудить, напиши мне. Первые 15 минут бесплатно, и я честно скажу, нужно ли тебе вообще обучение или ты справишься сама. Если пока не готова, ничего страшного.</p></div>';
+ h+=ctaBlock(PROF[R1.top],null,false,true);
+ h+='<div class="row2"><button class="btn ghost" id="share" type="button">Поделиться результатом</button></div><button class="again" id="again" type="button">Пройти заново</button>';
+ openSheet(h);
+ if(consent3)sendP.then(()=>post({action:'stage3',id:resultId,main:BTXT[r.main].name,second:r.second?BTXT[r.second].name:''}));
+ if(r.strong)sayAfter(53,true);sayAfter(46+BLK.indexOf(r.main),true);
+}
+
+// этап 1 и старт
+const STAGE1={label:'',qs:QUESTIONS,ans:answers,node:nodeAt,color:i=>CYCLE[i%3],stroke:STROKE,firstStroke:false,vq:i=>2+i,
+ onQ:i=>{if(i===2)hideT('sit');if(i===7)showT('walk',nodeAt(7).add(V(5,0,-11)));if(i===10)hideT('walk')},
+ finish:()=>{const r=score(answers);const col=GROUPS[PROF[r.top].g].color;
+  const nx=build('ТВОЁ',FINAL.clone(),col);nx.ready=()=>{delete panel.dataset.busy;showT('point',FINAL.clone().add(V(36,0,-6)));say(17,true);reveal(()=>{sfx('bell');showResult(r)},'Твой путь в')};$('top').style.opacity=0;fly(nx,false)}};
+let STUDENT=false,R2=null,R3=null;const STU_HASH='d3562e7d0bb539a6cbd61f6e47dd4a74274f42879e2e1be197a0d639cb6bdfb1';
+const norm=t=>t.trim().toUpperCase().replace(/Ё/g,'Е').replace(/\s+/g,'');
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+$('stuLink').onclick=()=>{intro1();card('<h2>Вход для учениц</h2><p>Введи код, который я дала тебе в обучении.</p><input id="stuCode" class="stuin" type="text" autocomplete="off" autocapitalize="characters" placeholder="Код ученицы"><p class="stuErr" id="stuErr"></p>',
+ [{label:'Войти',cb:async()=>{let ok=false;try{ok=(await sha(norm($('stuCode').value)))===STU_HASH}catch(e){}
+   if(!ok){$('stuErr').textContent='Код не подошёл. Проверь и попробуй ещё раз.';haptic('heavy');return}
+   STUDENT=true;closeCard();$('stuLink').hidden=true;$('stuOn').hidden=false;haptic('medium')}},{label:'Отмена',ghost:true,cb:closeCard}]);
+ setTimeout(()=>{const i=$('stuCode');i&&i.focus()},400)};
+let introSaid=false;const intro1=()=>{if(introSaid)return;introSaid=true;ac();say(1,true)};
+(async()=>{try{await Promise.race([document.fonts.load(FONT),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+ startStage(build('AI',START.clone(),0x6f4dff),()=>$('intro').classList.add('on'));
+ $('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);requestAnimationFrame(frame);
+ vload(1);loadTeacher('sit',10.5).then(()=>showT('sit',START.clone().add(V(9,0,-13))));loadTeacher('walk',11);loadTeacher('point',12.5)})();
+$('agree').onchange=e=>{$('go').disabled=!e.target.checked;if(e.target.checked)intro1()};
+$('openPol').onclick=e=>{e.preventDefault();$('pol').classList.add('on')};$('closePol').onclick=()=>$('pol').classList.remove('on');
+$('go').onclick=()=>{
+ if(!$('agree').checked)return;
+ intro1();sfx('tick');preloadVoice();
+ $('intro').classList.remove('on');haptic('medium');
+ startQuestions(STAGE1);
+ const h=$('hint');setTimeout(()=>{h.classList.add('on');setTimeout(()=>h.classList.remove('on'),4000)},2600);
+};
+}
+}
+</script>
+</body>
+</html>
