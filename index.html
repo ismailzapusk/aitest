@@ -476,7 +476,7 @@ function openSheet(h){$('resIn').innerHTML=h;$('res').scrollTop=0;offTo=.36;$('r
  document.querySelectorAll('#resIn [data-ext]').forEach(a=>a.onclick=e=>{if(inTG&&tg.openLink){e.preventDefault();tg.openLink(a.href)}});
  document.querySelectorAll('#resIn .mentor').forEach(btn=>btn.onclick=e=>{haptic('medium');if(!sentMentor){sentMentor=true;sendP.then(()=>post({action:'mentor',id:resultId,top_name:PROF[R1.top].name}))}
   if(btn.dataset.final)say(56,true),sayAfter(57,true);if(inTG&&tg.openTelegramLink){e.preventDefault();tg.openTelegramLink(btn.href)}});
- const sh=$('share');if(sh)sh.onclick=()=>{const t='Я прошла тест «Какая ИИ профессия твоя», моё направление '+PROF[R1.top].name+'. Пройди и ты';try{if(inTG&&tg.openTelegramLink){tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(location.href)+'&text='+encodeURIComponent(t));return}navigator.clipboard.writeText(t+' '+location.href).then(()=>sh.textContent='Скопировано',()=>{})}catch(e){}};
+ const sh=$('share');if(sh)sh.onclick=()=>{const t='Я прошла тест «Какая ИИ профессия твоя», моё направление '+PROF[R1.top].name+'. Пройди и ты';try{if(inTG&&tg.openTelegramLink){tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent('https://t.me/test_ai_makieva_bot/test')+'&text='+encodeURIComponent(t));return}navigator.clipboard.writeText(t+' '+'https://t.me/test_ai_makieva_bot/test').then(()=>sh.textContent='Скопировано',()=>{})}catch(e){}};
  const ag=$('again');if(ag)ag.onclick=()=>location.reload();
  setTimeout(watchSay,900)}
 
